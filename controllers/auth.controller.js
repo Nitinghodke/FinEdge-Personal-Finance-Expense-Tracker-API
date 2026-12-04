@@ -1,0 +1,173 @@
+require('dotenv').config();
+const bcrypt = require('bcrypt')
+const User = require('../models/user.model')
+const jwt = require('jsonwebtoken')
+
+const register = async (req,res) => {
+    try {
+        const {name,email,password} = req.body;
+
+        if(!name||!email||!password){
+            return res.status(400).json({
+                message: 'please provide, name, email and password'
+            })
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const existingUser = await User.findOne({
+            email:normalizedEmail
+        })
+
+        if(existingUser){
+            return res.status(400).json({
+                message: 'user already exists!'
+            })
+        }
+
+        const hashedPassword = await bcrypt.hash(password,12)
+
+        const user = await User.create({
+            name,
+            email: normalizedEmail,
+            password: hashedPassword
+        })
+
+        return res.status(201).json({
+            message: 'user registered successfully',
+            user : {
+                id : user._id,
+                name: user.name,
+                email: user.email
+            }
+        })
+    } catch (error) {
+        
+        console.error('Internal server error', error.message)
+        process.exit(1)
+
+    }
+}
+
+const login = async (req,res) => {
+    try {
+        const {name,email,password} = req.body;
+
+        if(!name||!email||!password){
+            return res.status(400).json({
+                message: 'please provide name,email,password'
+            })
+        }
+
+        const normalisedEmail = email.trim().toLowerCase();
+
+        const user = await User.findOne({
+            email:normalisedEmail
+        }).select(
+            '+password'
+        )
+
+        if(!user){
+            return res.status(401).json({
+                message: 'Invalid email or password'
+            })
+        }
+
+        const isMatch = await bcrypt.compare(password,user.password);
+
+        if(!isMatch){
+            return res.status(401).json({
+                message: 'Invalid Password'
+            })
+        }
+
+        const token = jwt.sign(
+            {
+                id: user._id
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn:'30d'
+            }
+        )
+
+        return res.status(201).json({
+            message:'user logged In successfully',
+            token,
+            user: {
+                id:user._id,
+                name:user.name,
+                email:user.email
+            }
+        })
+    } catch (error) {
+        
+        console.error('Internal server error', error.message)
+        process.exit(1)
+
+    }
+}
+
+const getUserById = async (req,res) => {
+    try {
+        
+        const id = req.params.id;
+
+        const findUserById = await User.findById(id)
+
+        if(!findUserById){
+            return res.status(404).json({
+                message: 'User not found'
+            })
+        }
+
+        return res.status(201).json({
+            message: 'user found successfully',
+            user: {
+                id : user._id,
+                name: user.name,
+                email: user.email
+            }
+        })
+
+    } catch (error) {
+        console.error('Server errors',error.message),
+        process.exit(1)
+    }
+}
+
+const updateUserById = async(req,res) => {
+    try {
+        const id = req.params.id;
+
+        const updateUser = await User.findByIdAndUpdate(id);
+
+        if(!updateUser){
+                return res.status(404).json({
+                    message: 'User not found'
+                })
+            }
+
+        return res.status(201).json({
+            message: 'user updated successfully',
+            user: {
+                id : user._id,
+                name: user.name,
+                email: user.email
+            }
+        })
+
+    } catch (error) {
+        console.error('Server errors',error.message),
+        process.exit(1)
+    }
+
+}
+
+
+module.exports = {
+    register,
+    login,
+    getUserById,
+    updateUserById
+}
