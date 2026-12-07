@@ -5,7 +5,7 @@ const app = express();
 
 app.use(express.json());
 
-app.use('/api/v1/users',router)
+app.use('/users',router)
 
 app.get('/', (req, res) => {
     res.send('FinEdge is running successfully!');
