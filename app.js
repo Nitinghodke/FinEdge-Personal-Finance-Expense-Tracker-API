@@ -5,7 +5,6 @@ const transactionRouter = require('./routes/transactionRoute')
 const app = express();
 
 app.use(express.json());
-
 app.use('/api/v1/users',router)
 app.use('/api/v1/transactions',transactionRouter)
 

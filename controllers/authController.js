@@ -43,8 +43,11 @@ const register = async (req,res) => {
         })
     } catch (error) {
         
-        console.error('Internal server error', error.message)
-        process.exit(1)
+        console.error('Server error:', error.message);
+
+        return res.status(500).json({
+            message: 'Internal server error'
+        });
 
     }
 }
@@ -102,8 +105,11 @@ const login = async (req,res) => {
         })
     } catch (error) {
         
-        console.error('Internal server error', error.message)
-        process.exit(1)
+        console.error('Server error:', error.message);
+
+        return res.status(500).json({
+            message: 'Internal server error'
+        });
 
     }
 }
@@ -113,9 +119,9 @@ const getUserById = async (req,res) => {
         
         const id = req.params.id;
 
-        const findUserById = await User.findById(id)
+        const user = await User.findById(id)
 
-        if(!findUserById){
+        if(!user){
             return res.status(404).json({
                 message: 'User not found'
             })
@@ -128,11 +134,14 @@ const getUserById = async (req,res) => {
                 name: user.name,
                 email: user.email
             }
-        })
+        })   
 
     } catch (error) {
-        console.error('Server errors',error.message),
-        process.exit(1)
+        console.error('Server error:', error.message);
+
+        return res.status(500).json({
+            message: 'Internal server error'
+        });
     }
 }
 
@@ -140,9 +149,19 @@ const updateUserById = async(req,res) => {
     try {
         const id = req.params.id;
 
-        const updateUser = await User.findByIdAndUpdate(id);
+        const user = await User.findByIdAndUpdate(
+            id,
+            {
+                name: req.body.name,
+                email:req.body.email
+            },
+            {
+                new:true,
+                runValidators:true
+            }
+        );
 
-        if(!updateUser){
+        if(!user){
                 return res.status(404).json({
                     message: 'User not found'
                 })
@@ -158,8 +177,11 @@ const updateUserById = async(req,res) => {
         })
 
     } catch (error) {
-        console.error('Server errors',error.message),
-        process.exit(1)
+        console.error('Server error:', error.message);
+
+        return res.status(500).json({
+            message: 'Internal server error'
+        });
     }
 
 }
